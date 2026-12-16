@@ -1,0 +1,954 @@
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <vector>
+#include <algorithm>
+#include <cstdlib>
+#include <ctime>
+#include <cctype>
+#include <sstream>
+
+using namespace std;
+
+// =====================================
+// STRUCTURE - QUESTION
+// =====================================
+
+struct Question
+{
+    string question;
+    string optionA, optionB, optionC, optionD;
+    char answer;
+};
+
+
+// =====================================
+// CLASS - STUDENT
+// =====================================
+
+class Student
+{
+public:
+
+    string id;
+    string name;
+    string department;
+
+    Student()
+    {
+        id = "";
+        name = "";
+        department = "";
+    }
+};
+
+
+// =====================================
+// STRUCTURE - RESULT
+// =====================================
+
+struct Result
+{
+    string id;
+    string name;
+    float marks;
+    float percentage;
+    string grade;
+};
+
+
+// =====================================
+// GLOBAL ARRAYS
+// =====================================
+
+Student students[100];
+
+Question questions[100];
+
+Result results[100];
+
+int studentCount = 0;
+int questionCount = 0;
+int resultCount = 0;
+
+
+// =====================================
+// HELPER FUNCTION
+// =====================================
+
+void cleanLine(string &s)
+{
+    if(!s.empty() && s[s.length()-1] == '\r')
+    {
+        s.erase(s.length()-1);
+    }
+}
+
+
+// =====================================
+// LOAD STUDENT DETAILS
+// =====================================
+
+void loadStudents()
+{
+    ifstream file("students.txt");
+
+    if(!file.is_open())
+    {
+        cout << "\nStudent file not found. "
+             << "It will be created during registration.\n";
+        return;
+    }
+
+    string id, name, department;
+
+    studentCount = 0;
+
+    while(studentCount < 100)
+    {
+        if(!getline(file, id, '|'))
+            break;
+
+        if(!getline(file, name, '|'))
+            break;
+
+        if(!getline(file, department))
+            break;
+
+        cleanLine(id);
+        cleanLine(name);
+        cleanLine(department);
+
+        if(id.empty() || name.empty() || department.empty())
+            continue;
+
+        students[studentCount].id = id;
+        students[studentCount].name = name;
+        students[studentCount].department = department;
+
+        studentCount++;
+    }
+
+    file.close();
+
+    cout << "\nStudents Loaded: " << studentCount << endl;
+}
+
+
+// =====================================
+// LOAD QUESTIONS
+// =====================================
+
+void loadQuestions()
+{
+    ifstream file("questions.txt");
+
+    if(!file.is_open())
+    {
+        cout << "\nQuestion file not found.\n";
+        return;
+    }
+
+    string answer;
+
+    questionCount = 0;
+
+    while(questionCount < 100)
+    {
+        if(!getline(file, questions[questionCount].question, '|'))
+            break;
+
+        if(!getline(file, questions[questionCount].optionA, '|'))
+            break;
+
+        if(!getline(file, questions[questionCount].optionB, '|'))
+            break;
+
+        if(!getline(file, questions[questionCount].optionC, '|'))
+            break;
+
+        if(!getline(file, questions[questionCount].optionD, '|'))
+            break;
+
+        if(!getline(file, answer))
+            break;
+
+        cleanLine(answer);
+
+        if(answer.size() != 1)
+            continue;
+
+        char ch = toupper((unsigned char)answer[0]);
+
+        if(ch != 'A' && ch != 'B' &&
+           ch != 'C' && ch != 'D')
+            continue;
+
+        questions[questionCount].answer = ch;
+
+        questionCount++;
+    }
+
+    file.close();
+
+    cout << "Questions Loaded: " << questionCount << endl;
+}
+
+
+// =====================================
+// LOAD RESULTS
+// =====================================
+
+void loadResults()
+{
+    ifstream file("results.txt");
+
+    if(!file.is_open())
+    {
+        cout << "\nResult file not found.\n";
+        return;
+    }
+
+    string id, name, marks, percentage, grade;
+
+    resultCount = 0;
+
+    while(resultCount < 100)
+    {
+        if(!getline(file, id, '|'))
+            break;
+
+        if(!getline(file, name, '|'))
+            break;
+
+        if(!getline(file, marks, '|'))
+            break;
+
+        if(!getline(file, percentage, '|'))
+            break;
+
+        if(!getline(file, grade))
+            break;
+
+        cleanLine(grade);
+
+        stringstream ss1(marks);
+        stringstream ss2(percentage);
+
+        float m, p;
+
+        if(!(ss1 >> m) || !(ss2 >> p))
+            continue;
+
+        results[resultCount].id = id;
+        results[resultCount].name = name;
+        results[resultCount].marks = m;
+        results[resultCount].percentage = p;
+        results[resultCount].grade = grade;
+
+        resultCount++;
+    }
+
+    file.close();
+
+    cout << "Results Loaded: " << resultCount << endl;
+}
+
+
+// =====================================
+// ADD STUDENT
+// =====================================
+
+void addStudent()
+{
+    if(studentCount >= 100)
+    {
+        cout << "\nStudent Limit Reached!\n";
+        return;
+    }
+
+    Student s;
+
+    cout << "\nEnter Student ID: ";
+    cin >> s.id;
+
+    // Duplicate ID Checking
+
+    for(int i = 0; i < studentCount; i++)
+    {
+        if(students[i].id == s.id)
+        {
+            cout << "\nStudent ID Already Exists!\n";
+            return;
+        }
+    }
+
+    cin.ignore();
+
+    cout << "Enter Student Name: ";
+    getline(cin, s.name);
+
+    cout << "Enter Department: ";
+    getline(cin, s.department);
+
+    // Validation
+
+    if(s.id.empty() || s.name.empty() ||
+       s.department.empty() ||
+       s.id.find('|') != string::npos ||
+       s.name.find('|') != string::npos ||
+       s.department.find('|') != string::npos)
+    {
+        cout << "\nInvalid Student Details!\n";
+        return;
+    }
+
+    // Save Student Details
+
+    ofstream file("students.txt", ios::app);
+
+    if(!file.is_open())
+    {
+        cout << "\nUnable to Save Student!\n";
+        return;
+    }
+
+    file << s.id << "|"
+         << s.name << "|"
+         << s.department << endl;
+
+    file.close();
+
+    students[studentCount] = s;
+
+    studentCount++;
+
+    cout << "\nStudent Registered Successfully!\n";
+}
+
+
+// =====================================
+// VIEW STUDENTS
+// =====================================
+
+void viewStudents()
+{
+    cout << "\n===== STUDENT DETAILS =====\n";
+
+    if(studentCount == 0)
+    {
+        cout << "\nNo Students Found!\n";
+        return;
+    }
+
+    for(int i = 0; i < studentCount; i++)
+    {
+        cout << "\nStudent ID: "
+             << students[i].id;
+
+        cout << "\nStudent Name: "
+             << students[i].name;
+
+        cout << "\nDepartment: "
+             << students[i].department;
+
+        cout << "\n-------------------------\n";
+    }
+}
+
+
+// =====================================
+// ADD QUESTION
+// =====================================
+
+void addQuestion()
+{
+    if(questionCount >= 100)
+    {
+        cout << "\nQuestion Limit Reached!\n";
+        return;
+    }
+
+    Question q;
+
+    cin.ignore();
+
+    cout << "\nEnter Question: ";
+    getline(cin, q.question);
+
+    cout << "Option A: ";
+    getline(cin, q.optionA);
+
+    cout << "Option B: ";
+    getline(cin, q.optionB);
+
+    cout << "Option C: ";
+    getline(cin, q.optionC);
+
+    cout << "Option D: ";
+    getline(cin, q.optionD);
+
+    cout << "Correct Answer (A/B/C/D): ";
+    cin >> q.answer;
+
+    q.answer = toupper((unsigned char)q.answer);
+
+    // Validation
+
+    if(q.question.empty() ||
+       q.optionA.empty() ||
+       q.optionB.empty() ||
+       q.optionC.empty() ||
+       q.optionD.empty() ||
+       q.question.find('|') != string::npos ||
+       q.optionA.find('|') != string::npos ||
+       q.optionB.find('|') != string::npos ||
+       q.optionC.find('|') != string::npos ||
+       q.optionD.find('|') != string::npos)
+    {
+        cout << "\nInvalid Question Details!\n";
+        return;
+    }
+
+    if(q.answer != 'A' && q.answer != 'B' &&
+       q.answer != 'C' && q.answer != 'D')
+    {
+        cout << "\nInvalid Answer!\n";
+        return;
+    }
+
+    // Save Question
+
+    ofstream file("questions.txt", ios::app);
+
+    if(!file.is_open())
+    {
+        cout << "\nUnable to Save Question!\n";
+        return;
+    }
+
+    file << q.question << "|"
+         << q.optionA << "|"
+         << q.optionB << "|"
+         << q.optionC << "|"
+         << q.optionD << "|"
+         << q.answer << endl;
+
+    file.close();
+
+    questions[questionCount] = q;
+
+    questionCount++;
+
+    cout << "\nQuestion Added Successfully!\n";
+}
+
+
+// =====================================
+// VIEW QUESTIONS
+// =====================================
+
+void viewQuestions()
+{
+    cout << "\n===== QUESTION LIST =====\n";
+
+    if(questionCount == 0)
+    {
+        cout << "\nNo Questions Available!\n";
+        return;
+    }
+
+    for(int i = 0; i < questionCount; i++)
+    {
+        cout << "\n" << i+1 << ". "
+             << questions[i].question;
+
+        cout << "\nA. " << questions[i].optionA;
+
+        cout << "\nB. " << questions[i].optionB;
+
+        cout << "\nC. " << questions[i].optionC;
+
+        cout << "\nD. " << questions[i].optionD;
+
+        cout << "\n";
+    }
+}
+
+
+// =====================================
+// GRADE CALCULATION
+// =====================================
+
+string calculateGrade(float percentage)
+{
+    if(percentage >= 90)
+        return "A+";
+
+    else if(percentage >= 80)
+        return "A";
+
+    else if(percentage >= 70)
+        return "B";
+
+    else if(percentage >= 60)
+        return "C";
+
+    else if(percentage >= 40)
+        return "D";
+
+    else
+        return "FAIL";
+}
+
+
+// =====================================
+// ATTEND EXAM
+// =====================================
+
+void attendExam()
+{
+    string id;
+
+    cout << "\nEnter Student ID: ";
+    cin >> id;
+
+    bool found = false;
+
+    string studentName;
+
+    // Student Verification
+
+    for(int i = 0; i < studentCount; i++)
+    {
+        if(students[i].id == id)
+        {
+            found = true;
+
+            studentName = students[i].name;
+
+            break;
+        }
+    }
+
+    if(!found)
+    {
+        cout << "\nStudent Not Registered!\n";
+        return;
+    }
+
+    if(questionCount == 0)
+    {
+        cout << "\nNo Questions Available!\n";
+        return;
+    }
+
+    // Random Question Order
+
+    vector<int> order;
+
+    for(int i = 0; i < questionCount; i++)
+    {
+        order.push_back(i);
+    }
+
+    random_shuffle(order.begin(), order.end());
+
+    float marks = 0;
+
+    cout << "\n===== ONLINE EXAMINATION =====\n";
+
+    for(int i = 0; i < questionCount; i++)
+    {
+        int index = order[i];
+
+        cout << "\n" << i+1 << ". "
+             << questions[index].question;
+
+        cout << "\nA. " << questions[index].optionA;
+
+        cout << "\nB. " << questions[index].optionB;
+
+        cout << "\nC. " << questions[index].optionC;
+
+        cout << "\nD. " << questions[index].optionD;
+
+        char answer;
+
+        cout << "\nEnter Answer (A/B/C/D): ";
+
+        cin >> answer;
+
+        answer = toupper((unsigned char)answer);
+
+        if(answer == questions[index].answer)
+        {
+            marks += 2;
+        }
+
+        else if(answer == 'A' || answer == 'B' ||
+                answer == 'C' || answer == 'D')
+        {
+            marks -= 0.5;
+        }
+
+        else
+        {
+            cout << "Invalid Answer! No Marks Awarded.\n";
+        }
+    }
+
+    // Calculate Percentage
+
+    float total = questionCount * 2;
+
+    float percentage = (marks / total) * 100;
+
+    string grade = calculateGrade(percentage);
+
+    // Store Result
+
+    if(resultCount >= 100)
+    {
+        cout << "\nResult Storage Limit Reached!\n";
+        return;
+    }
+
+    // Save Result in File
+
+    ofstream file("results.txt", ios::app);
+
+    if(!file.is_open())
+    {
+        cout << "\nUnable to Save Result!\n";
+        return;
+    }
+
+    file << id << "|"
+         << studentName << "|"
+         << marks << "|"
+         << percentage << "|"
+         << grade << endl;
+
+    file.close();
+
+    // Store Result in Array
+
+    results[resultCount].id = id;
+
+    results[resultCount].name = studentName;
+
+    results[resultCount].marks = marks;
+
+    results[resultCount].percentage = percentage;
+
+    results[resultCount].grade = grade;
+
+    resultCount++;
+
+    // Result Not Displayed Here
+
+    cout << "\n================================\n";
+
+    cout << "EXAM SUBMITTED SUCCESSFULLY!\n";
+
+    cout << "Your Result Has Been Saved.\n";
+
+    cout << "Select View My Result to See Your Result.\n";
+
+    cout << "================================\n";
+}
+
+
+// =====================================
+// VIEW RESULT
+// =====================================
+
+void viewResult()
+{
+    string id;
+
+    cout << "\nEnter Student ID: ";
+
+    cin >> id;
+
+    bool studentFound = false;
+
+    bool resultFound = false;
+
+    // Check Student
+
+    for(int i = 0; i < studentCount; i++)
+    {
+        if(students[i].id == id)
+        {
+            studentFound = true;
+
+            break;
+        }
+    }
+
+    if(!studentFound)
+    {
+        cout << "\nStudent Not Registered!\n";
+
+        return;
+    }
+
+    // Display Result Only Here
+
+    for(int i = 0; i < resultCount; i++)
+    {
+        if(results[i].id == id)
+        {
+            cout << "\n================================\n";
+
+            cout << "          YOUR RESULT";
+
+            cout << "\n================================\n";
+
+            cout << "\nStudent ID: "
+                 << results[i].id;
+
+            cout << "\nStudent Name: "
+                 << results[i].name;
+
+            cout << "\nMarks: "
+                 << results[i].marks;
+
+            cout << "\nPercentage: "
+                 << results[i].percentage << "%";
+
+            cout << "\nGrade: "
+                 << results[i].grade;
+
+            cout << "\n================================\n";
+
+            resultFound = true;
+        }
+    }
+
+    if(!resultFound)
+    {
+        cout << "\nResult Not Found!\n";
+
+        cout << "You Have Not Attended The Exam Yet.\n";
+    }
+}
+
+
+// =====================================
+// LEADERBOARD
+// =====================================
+
+void leaderboard()
+{
+    if(resultCount == 0)
+    {
+        cout << "\nNo Results Available!\n";
+
+        return;
+    }
+
+    // Sorting
+
+    sort(results, results + resultCount,
+         [](Result a, Result b)
+         {
+             return a.marks > b.marks;
+         });
+
+    cout << "\n===== LEADERBOARD =====\n";
+
+    for(int i = 0; i < resultCount; i++)
+    {
+        cout << "\nRank: " << i+1;
+
+        cout << "\nStudent Name: "
+             << results[i].name;
+
+        cout << "\nMarks: "
+             << results[i].marks;
+
+        cout << "\nGrade: "
+             << results[i].grade;
+
+        cout << "\n-------------------------\n";
+    }
+}
+
+
+// =====================================
+// ADMIN MENU
+// =====================================
+
+void adminMenu()
+{
+    int choice;
+
+    do
+    {
+        cout << "\n========== ADMIN MENU ==========\n";
+
+        cout << "1. Add Student\n";
+
+        cout << "2. View Students\n";
+
+        cout << "3. Add Question\n";
+
+        cout << "4. View Questions\n";
+
+        cout << "5. Leaderboard\n";
+
+        cout << "6. Back to Main Menu\n";
+
+        cout << "\nEnter Your Choice: ";
+
+        cin >> choice;
+
+        switch(choice)
+        {
+            case 1:
+                addStudent();
+                break;
+
+            case 2:
+                viewStudents();
+                break;
+
+            case 3:
+                addQuestion();
+                break;
+
+            case 4:
+                viewQuestions();
+                break;
+
+            case 5:
+                leaderboard();
+                break;
+
+            case 6:
+                cout << "\nReturning to Main Menu...\n";
+                break;
+
+            default:
+                cout << "\nInvalid Choice!\n";
+        }
+
+    }while(choice != 6);
+}
+
+
+// =====================================
+// STUDENT MENU
+// =====================================
+
+void studentMenu()
+{
+    int choice;
+
+    do
+    {
+        cout << "\n========== STUDENT MENU ==========\n";
+
+        cout << "1. Registration\n";
+
+        cout << "2. Attend Examination\n";
+
+        cout << "3. View My Result\n";
+
+        cout << "4. Back to Main Menu\n";
+
+        cout << "\nEnter Your Choice: ";
+
+        cin >> choice;
+
+        switch(choice)
+        {
+            case 1:
+                addStudent();
+                break;
+
+            case 2:
+                attendExam();
+                break;
+
+            case 3:
+                viewResult();
+                break;
+
+            case 4:
+                cout << "\nReturning to Main Menu...\n";
+                break;
+
+            default:
+                cout << "\nInvalid Choice!\n";
+        }
+
+    }while(choice != 4);
+}
+
+
+// =====================================
+// MAIN FUNCTION
+// =====================================
+
+int main()
+{
+    srand(time(0));
+
+    // Load Previous Data
+
+    cout << "\nLoading Previous Data...\n";
+
+    loadStudents();
+
+    loadQuestions();
+
+    loadResults();
+
+    cout << "\nAll Previous Data Loading Completed!\n";
+
+    int choice;
+
+    do
+    {
+        cout << "\n========================================\n";
+
+        cout << "     ONLINE EXAMINATION SYSTEM";
+
+        cout << "\n========================================\n";
+
+        cout << "\n1. Admin";
+
+        cout << "\n2. Student";
+
+        cout << "\n3. Exit";
+
+        cout << "\n\nEnter Your Choice: ";
+
+        cin >> choice;
+
+        switch(choice)
+        {
+            case 1:
+                adminMenu();
+                break;
+
+            case 2:
+                studentMenu();
+                break;
+
+            case 3:
+                cout << "\nThank You For Using Our System!\n";
+                break;
+
+            default:
+                cout << "\nInvalid Choice!\n";
+        }
+
+    }while(choice != 3);
+
+    return 0;
+}
